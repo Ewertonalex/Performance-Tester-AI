@@ -1,0 +1,45 @@
+/**
+ * Uhuu Brand Guidelines 2025 — tokens oficiais
+ * Poppins exclusiva (100, 400, 500, 700); paleta rosa · escuro · claro
+ */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@100;400;500;700&display=swap');
+
+:root {
+  --uhuu-pink: #ee3680;
+  --uhuu-pink-hover: #d42e72;
+  --uhuu-dark: #252525;
+  --uhuu-light: #f1f1f1;
+  --uhuu-white: #ffffff;
+  --uhuu-black: #000000;
+  --font-family-uhuu: 'Poppins', sans-serif;
+  --font-thin: 100;
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-bold: 700;
+  --radius-brand: 8px;
+  --shadow-pink: 0 4px 20px rgba(238, 54, 128, 0.35);
+}
+
+html {
+  font-family: var(--font-family-uhuu);
+}
+
+body,
+button,
+input,
+textarea,
+select,
+optgroup {
+  font-family: inherit;
+}
+
+/* Código e trechos técnicos: monoespaçada (exceção à Poppins) */
+code,
+pre,
+kbd,
+samp,
+.ex-block,
+.bug-part,
+[style*='monospace'] {
+  font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, monospace !important;
+}

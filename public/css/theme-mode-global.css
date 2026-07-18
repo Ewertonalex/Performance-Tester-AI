@@ -1,0 +1,480 @@
+/**
+ * Tema global: botão no cabeçalho (#theme-mode-toggle) no site inteiro;
+ * botão flutuante (#theme-mode-fab) só com data-qapilot-theme-placement="floating"
+ * (apresentação fullscreen e treinamentos/trilha imersivos).
+ */
+
+#theme-mode-fab {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  z-index: 100520;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 12, 22, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f0f0f8;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+#theme-mode-fab:hover {
+  border-color: rgba(238, 54, 128, 0.45);
+  background: rgba(18, 18, 28, 0.92);
+}
+
+#theme-mode-fab:active {
+  transform: scale(0.96);
+}
+
+#theme-mode-fab .tm-icon,
+.theme-mode-header-btn .tm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+/* Ícones sol/lua: mesmo comportamento no FAB e no cabeçalho */
+html[data-theme="dark"] #theme-mode-fab .tm-icon-sun,
+html[data-theme="dark"] #theme-mode-toggle .tm-icon-sun {
+  display: flex;
+}
+html[data-theme="dark"] #theme-mode-fab .tm-icon-moon,
+html[data-theme="dark"] #theme-mode-toggle .tm-icon-moon {
+  display: none;
+}
+
+html[data-theme="light"] #theme-mode-fab .tm-icon-sun,
+html[data-theme="light"] #theme-mode-toggle .tm-icon-sun {
+  display: none;
+}
+html[data-theme="light"] #theme-mode-fab .tm-icon-moon,
+html[data-theme="light"] #theme-mode-toggle .tm-icon-moon {
+  display: flex;
+}
+
+html[data-theme="light"] #theme-mode-fab {
+  border-color: rgba(37, 37, 37, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: #252525;
+  box-shadow: 0 4px 18px rgba(37, 37, 37, 0.08);
+}
+
+html[data-theme="light"] #theme-mode-fab:hover {
+  border-color: rgba(238, 54, 128, 0.4);
+  background: #ffffff;
+}
+
+/* Botão de tema no cabeçalho (alinhado a links e ações) */
+#theme-mode-toggle.theme-mode-header-btn,
+button.theme-mode-header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(240, 240, 248, 0.88);
+  flex-shrink: 0;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+}
+
+#theme-mode-toggle.theme-mode-header-btn:hover,
+button.theme-mode-header-btn:hover {
+  border-color: rgba(238, 54, 128, 0.4);
+  background: rgba(238, 54, 128, 0.1);
+  color: #f0f0f8;
+}
+
+#theme-mode-toggle.theme-mode-header-btn:active,
+button.theme-mode-header-btn:active {
+  transform: scale(0.97);
+}
+
+html[data-theme="light"] #theme-mode-toggle.theme-mode-header-btn,
+html[data-theme="light"] button.theme-mode-header-btn {
+  border-color: rgba(37, 37, 37, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  color: #252525;
+}
+
+html[data-theme="light"] #theme-mode-toggle.theme-mode-header-btn:hover,
+html[data-theme="light"] button.theme-mode-header-btn:hover {
+  border-color: rgba(238, 54, 128, 0.45);
+  background: #fff;
+}
+
+/* Login: tema no canto (página sem site-header padrão) */
+body.login-page #theme-mode-toggle.theme-mode-header-btn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: calc(22px + env(safe-area-inset-right, 0px));
+  z-index: 60;
+}
+
+/* Só link “home” no canto (games, prova pública, facilitador): tema no canto direito */
+body.qap-theme-corner #theme-mode-toggle.theme-mode-header-btn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  z-index: 60;
+}
+
+/* Studio (gerador): cabeçalho do wizard */
+.page-generator-studio .page-header-toolbar {
+  flex-shrink: 0;
+}
+
+/* FAB de tema (~44×44): reservar faixa topo-direita para não cobrir outros controlos fixos */
+body.qapilot-theme-fab {
+  --qap-theme-fab-slot: 60px;
+}
+
+/* Empurra o grupo da direita para longe do FAB (covers .header-actions sem .header-right) */
+body.qapilot-theme-fab .site-header > *:last-child {
+  margin-inline-end: calc(var(--qap-theme-fab-slot) + env(safe-area-inset-right, 0px));
+}
+
+body.qapilot-theme-fab .site-header .header-right {
+  padding-right: 12px;
+}
+
+body.qapilot-theme-fab #fs-btn {
+  right: calc(26px + var(--qap-theme-fab-slot)) !important;
+}
+
+body.qapilot-theme-fab #counter {
+  right: calc(80px + var(--qap-theme-fab-slot)) !important;
+}
+
+body.qapilot-theme-fab.qs-tool .qs-wrap,
+body.qapilot-theme-fab.qs-tool .guide-layout {
+  padding-right: calc(22px + var(--qap-theme-fab-slot));
+}
+
+body.qapilot-theme-fab.qs-tool .qs-header {
+  padding-right: calc(4px + var(--qap-theme-fab-slot));
+}
+
+body.qapilot-theme-fab.qs-tool .guide-sticky {
+  padding-right: var(--qap-theme-fab-slot);
+}
+
+body.qapilot-theme-fab header.top {
+  padding-right: calc(20px + var(--qap-theme-fab-slot));
+}
+
+body.qapilot-theme-fab #topbar .topbar-right {
+  padding-right: calc(8px + var(--qap-theme-fab-slot));
+}
+
+body.qapilot-theme-fab.page-generator-studio .page-header-shell {
+  padding-right: calc(22px + var(--qap-theme-fab-slot)) !important;
+}
+
+body.qapilot-theme-fab #top-nav-cluster {
+  max-width: calc(100vw - 120px - var(--qap-theme-fab-slot)) !important;
+}
+
+
+/* —— Login (variáveis locais no template) —— */
+html[data-theme="light"] body.login-page {
+  --bg: #f1f1f1;
+  --bg-deep: #e8e8e8;
+  --border: rgba(37, 37, 37, 0.12);
+  --text: #252525;
+  --muted: rgba(37, 37, 37, 0.55);
+}
+
+html[data-theme="light"] body.login-page .bg-dots {
+  background-image: radial-gradient(rgba(37, 37, 37, 0.08) 1px, transparent 1px);
+}
+
+html[data-theme="light"] body.login-page #cur-dot {
+  background: #252525;
+}
+
+html[data-theme="light"] body.login-page #cur-ring {
+  border-color: rgba(238, 54, 128, 0.55);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Modo claro · legibilidade em todo o projeto (Uhuu: #F1F1F1 · #252525 · #EE3680)
+   Este ficheiro deve ser o ÚLTIMO <link> no <head> para vencer :root inline.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-theme="light"] {
+  background: #f1f1f1 !important;
+  color-scheme: light;
+  /* Tokens usados em :root inline (cdev, about, presentations, jogos, etc.) */
+  --bg: #f1f1f1;
+  --text: #252525;
+  --muted: rgba(37, 37, 37, 0.55);
+  --border: rgba(37, 37, 37, 0.14);
+  --card: #ffffff;
+  --surface: #ffffff;
+  --pink: #ee3680;
+  --purple: #d42e72;
+  --cyan: #0891b2;
+  --ok: #059669;
+  /* QA space (reforço; qa-space.css também define) */
+  --qs-bg: #f1f1f1;
+  --qs-text: #252525;
+  --qs-muted: rgba(37, 37, 37, 0.55);
+  --qs-border: rgba(37, 37, 37, 0.14);
+  --qs-card: #ffffff;
+  --qs-pink: #ee3680;
+  --qs-purple: #d42e72;
+}
+
+html[data-theme="light"] body {
+  background: #f1f1f1 !important;
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .panel-inner,
+html[data-theme="light"] .slide-panel .panel-inner {
+  background: #ffffff !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+  box-shadow: 0 12px 48px rgba(37, 37, 37, 0.1) !important;
+}
+
+html[data-theme="light"] .slide-h1 {
+  background: linear-gradient(135deg, #252525 0%, #ee3680 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+html[data-theme="light"] .slide-h1 span {
+  background: linear-gradient(135deg, #ee3680, #d42e72) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+html[data-theme="light"] .slide-sub,
+html[data-theme="light"] .slide-quote {
+  color: rgba(37, 37, 37, 0.62) !important;
+}
+
+html[data-theme="light"] .col-card {
+  background: #f7f7f8 !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] .col-card ul {
+  color: rgba(37, 37, 37, 0.72) !important;
+}
+
+html[data-theme="light"] .item {
+  background: #fafafa !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+  color: rgba(37, 37, 37, 0.82) !important;
+}
+
+html[data-theme="light"] .team-name {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .big-label {
+  color: rgba(37, 37, 37, 0.5) !important;
+}
+
+html[data-theme="light"] .tl-content {
+  background: #fafafa !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+  color: rgba(37, 37, 37, 0.78) !important;
+}
+
+html[data-theme="light"] .tl-content strong {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .perc-label {
+  color: rgba(37, 37, 37, 0.58) !important;
+}
+
+html[data-theme="light"] .perc-bar-wrap {
+  background: rgba(37, 37, 37, 0.06) !important;
+}
+
+html[data-theme="light"] #nav {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] #nav-prev,
+html[data-theme="light"] #nav-next {
+  border-color: rgba(37, 37, 37, 0.2) !important;
+  color: rgba(37, 37, 37, 0.65) !important;
+}
+
+html[data-theme="light"] #counter {
+  color: rgba(37, 37, 37, 0.45) !important;
+}
+
+html[data-theme="light"] #hint {
+  color: rgba(37, 37, 37, 0.42) !important;
+}
+
+html[data-theme="light"] #fs-btn {
+  background: #ffffff !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+  color: rgba(37, 37, 37, 0.55) !important;
+}
+
+html[data-theme="light"] .quiz-q-text,
+html[data-theme="light"] .q-text,
+html[data-theme="light"] .fb-question {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .quiz-input,
+html[data-theme="light"] .id-field input,
+html[data-theme="light"] .pw-input {
+  background: #ffffff !important;
+  border-color: rgba(37, 37, 37, 0.18) !important;
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .quiz-option,
+html[data-theme="light"] .q-option {
+  color: #252525 !important;
+  background: #fafafa !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] .quiz-option:hover,
+html[data-theme="light"] .q-option:hover {
+  background: rgba(238, 54, 128, 0.08) !important;
+  border-color: rgba(238, 54, 128, 0.3) !important;
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .quiz-option.selected,
+html[data-theme="light"] .q-option.selected {
+  background: rgba(238, 54, 128, 0.14) !important;
+  border-color: rgba(238, 54, 128, 0.5) !important;
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .step-body strong,
+html[data-theme="light"] .ex-block strong {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] strong[style*='color:#fff'],
+html[data-theme="light"] strong[style*='color: #fff'] {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .btn-primary {
+  background: linear-gradient(135deg, #ee3680, #d42e72) !important;
+  color: #ffffff !important;
+  border-color: rgba(238, 54, 128, 0.5) !important;
+}
+
+html[data-theme="light"] .btn-secondary,
+html[data-theme="light"] .btn-close-success {
+  color: #252525 !important;
+  background: rgba(37, 37, 37, 0.06) !important;
+  border: 1px solid rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] .btn-cert,
+html[data-theme="light"] .quiz-submit,
+html[data-theme="light"] .pw-btn {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .module-title,
+html[data-theme="light"] .modal-head h3,
+html[data-theme="light"] .feed-name,
+html[data-theme="light"] .report-name,
+html[data-theme="light"] .pw-title {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .feed-handle {
+  color: rgba(37, 37, 37, 0.45) !important;
+}
+
+html[data-theme="light"] .bug-part {
+  color: rgba(37, 37, 37, 0.78) !important;
+}
+
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background: #ffffff !important;
+  border-color: rgba(37, 37, 37, 0.15) !important;
+  color: #252525 !important;
+}
+
+html[data-theme="light"] button.secondary {
+  background: rgba(37, 37, 37, 0.06) !important;
+  color: #252525 !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+/* Decks / slides (presentation, onboarding): cores fixas no <style> inline */
+html[data-theme="light"] #qap-home-brand,
+html[data-theme="light"] .qap-brand-mini {
+  color: #252525 !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] #qap-home-brand:hover,
+html[data-theme="light"] .qap-brand-mini:hover {
+  color: #ee3680 !important;
+  background: rgba(238, 54, 128, 0.08) !important;
+  border-color: rgba(238, 54, 128, 0.35) !important;
+}
+
+html[data-theme="light"] #back-btn {
+  color: rgba(37, 37, 37, 0.65) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] #back-btn:hover {
+  color: #ee3680 !important;
+  background: rgba(238, 54, 128, 0.08) !important;
+  border-color: rgba(238, 54, 128, 0.35) !important;
+}
+
+html[data-theme="light"] .site-header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom-color: rgba(37, 37, 37, 0.12) !important;
+}
+
+html[data-theme="light"] #cur-dot {
+  background: #252525 !important;
+}
+
+html[data-theme="light"] .user-pill strong,
+html[data-theme="light"] .banner {
+  color: #252525 !important;
+}
+
+html[data-theme="light"] .banner {
+  background: rgba(251, 191, 36, 0.15) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+
+/* Jogos (game-*.html): variáveis curtas no :root */

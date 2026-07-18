@@ -1,0 +1,2276 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="stylesheet" href="/css/uhuu-brand.css?v=1">
+
+<script>(function(){try{var t=localStorage.getItem('qapilot-theme')||localStorage.getItem('app-theme');if(t==='uhuu')t='dark';if(t!=='light'&&t!=='dark')t='light';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance Tester AI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+    --pink:      #ee3680;
+    --pink-dim:  rgba(238, 54, 128,.3);
+    --pink-glow: rgba(238, 54, 128,.18);
+    --bg:        #05050b;
+    --glass:     rgba(8,8,22,.78);
+    --glass2:    rgba(12,12,28,.9);
+    --border:    rgba(255,255,255,.07);
+    --border2:   rgba(255,255,255,.12);
+    --text:      #f0f0f8;
+    --muted:     #50507a;
+    --green:     #4caf50;
+    --yellow:    #ffc107;
+    --red:       #f44336;
+    --blue:      #90caf9;
+    --font:      'Poppins',sans-serif;
+}
+
+html,body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:var(--font); color:var(--text); }
+
+/* ── BACKGROUND GRID ── */
+body::before {
+    content:''; position:fixed; inset:0; z-index:0;
+    background-image:
+        linear-gradient(rgba(238, 54, 128,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(238, 54, 128,.03) 1px, transparent 1px);
+    background-size:40px 40px;
+    pointer-events:none;
+}
+
+/* ── LAYOUT PRINCIPAL ── */
+.layout {
+    position:fixed; inset:0; z-index:10;
+    display:grid;
+    grid-template-columns:210px 1fr 500px;
+    height:100vh;
+    overflow:hidden;
+}
+
+/* ══════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════ */
+.sidebar {
+    background:var(--glass2);
+    border-right:1px solid var(--border);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    z-index:20;
+}
+
+.sidebar-logo {
+    display:flex; align-items:center; gap:10px;
+    padding:18px 14px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+    text-decoration:none; color:inherit;
+}
+.sidebar-logo-icon {
+    width:40px; height:40px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+}
+.sidebar-logo-img {
+    width:40px; height:40px; border-radius:12px; object-fit:contain;
+    filter:drop-shadow(0 0 8px rgba(120,200,255,.25));
+}
+.topbar-logo-img {
+    width:24px; height:24px; border-radius:8px; object-fit:contain;
+    flex-shrink:0;
+    filter:drop-shadow(0 0 6px rgba(120,200,255,.2));
+}
+.sidebar-logo-text { font-size:13px; font-weight:700; line-height:1.2; }
+.sidebar-logo-sub  { font-size:10px; color:var(--pink); font-weight:600; }
+
+.sidebar-nav { padding:10px 8px; flex-shrink:0; }
+.nav-item {
+    display:flex; align-items:center; gap:9px;
+    padding:8px 10px; border-radius:10px;
+    font-size:12px; font-weight:500; color:rgba(240,240,248,.55);
+    cursor:pointer; text-decoration:none;
+    transition:all .18s; margin-bottom:2px;
+    border:1px solid transparent;
+}
+.nav-item:hover { background:rgba(238, 54, 128,.09); color:var(--text); border-color:rgba(238, 54, 128,.18); }
+.nav-item.active { background:rgba(238, 54, 128,.16); border-color:rgba(238, 54, 128,.38); color:var(--text); }
+.nav-icon { width:28px; height:28px; border-radius:7px; background:rgba(255,255,255,.05); display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+.nav-item.active .nav-icon { background:linear-gradient(135deg,var(--pink),#d42e72); }
+.nav-item:hover .nav-icon  { background:rgba(238, 54, 128,.2); }
+
+.sidebar-section-title {
+    font-size:10px; font-weight:700; color:rgba(255,255,255,.2);
+    letter-spacing:.12em; text-transform:uppercase;
+    padding:10px 14px 5px;
+}
+
+.sidebar-divider { height:1px; background:rgba(255,255,255,.05); margin:6px 8px; }
+
+/* Testes salvos na sidebar */
+.saved-list { flex:1; overflow-y:auto; padding:0 8px 12px; }
+.saved-list::-webkit-scrollbar { width:3px; }
+.saved-list::-webkit-scrollbar-thumb { background:var(--pink-dim); border-radius:3px; }
+
+.saved-item {
+    padding:9px 10px; border-radius:9px; margin-bottom:4px;
+    border:1px solid var(--border); cursor:pointer;
+    background:rgba(255,255,255,.02);
+    transition:all .18s;
+}
+.saved-item:hover { background:rgba(238, 54, 128,.07); border-color:rgba(238, 54, 128,.22); }
+.saved-item-name { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.saved-item-meta { font-size:10px; color:var(--muted); margin-top:2px; display:flex; gap:6px; }
+.saved-item-type {
+    font-size:9px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+    padding:1px 5px; border-radius:4px;
+}
+.type-load     { background:rgba(144,202,249,.15); color:#90caf9; }
+.type-stress   { background:rgba(244, 67,54,.15);  color:#f44336; }
+.type-spike    { background:rgba(255,193, 7,.15);  color:#ffc107; }
+.type-soak     { background:rgba(76,175,80,.15);   color:#4caf50; }
+
+.saved-empty {
+    text-align:center; color:var(--muted); font-size:11px; padding:24px 10px;
+}
+
+.search-wrap {
+    padding:0 8px 6px; position:relative;
+}
+.search-input {
+    width:100%; background:rgba(255,255,255,.04); border:1px solid var(--border);
+    border-radius:8px; padding:7px 10px 7px 30px;
+    font-size:11px; font-family:var(--font); color:var(--text);
+    outline:none; transition:border-color .2s;
+}
+.search-input:focus { border-color:var(--pink-dim); }
+.search-icon { position:absolute; left:18px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:11px; }
+
+/* ══════════════════════════════════════════════════
+   CENTRO — WIZARD CHAT
+══════════════════════════════════════════════════ */
+.chat-col {
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    border-right:1px solid var(--border);
+}
+
+/* Step bar */
+.step-bar {
+    display:flex; align-items:center; gap:0;
+    padding:14px 20px;
+    border-bottom:1px solid var(--border);
+    background:rgba(8,8,22,.5);
+    backdrop-filter:blur(12px);
+    flex-shrink:0;
+    overflow-x:auto;
+}
+.step-bar::-webkit-scrollbar { height:0; }
+.step-item {
+    display:flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:600; color:var(--muted);
+    white-space:nowrap;
+    transition:color .3s;
+}
+.step-dot {
+    width:22px; height:22px; border-radius:50%; flex-shrink:0;
+    border:2px solid rgba(255,255,255,.12);
+    display:flex; align-items:center; justify-content:center;
+    font-size:9px; font-weight:800;
+    transition:all .3s;
+}
+.step-item.done .step-dot { background:var(--pink); border-color:var(--pink); color:#fff; }
+.step-item.active .step-dot { border-color:var(--pink); color:var(--pink); box-shadow:0 0 10px var(--pink-dim); }
+.step-item.active { color:var(--text); }
+.step-item.done   { color:rgba(240,240,248,.6); }
+.step-arrow { margin:0 6px; color:rgba(255,255,255,.15); font-size:10px; }
+
+/* Chat área */
+.chat-messages {
+    flex:1; overflow-y:auto;
+    padding:20px;
+    display:flex; flex-direction:column; gap:12px;
+}
+.chat-messages::-webkit-scrollbar { width:4px; }
+.chat-messages::-webkit-scrollbar-thumb { background:var(--pink-dim); border-radius:4px; }
+
+.msg-wrap { display:flex; gap:10px; align-items:flex-end; }
+.msg-wrap.user { flex-direction:row-reverse; }
+
+.msg-avatar {
+    width:32px; height:32px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; background:linear-gradient(135deg,var(--pink),#d42e72);
+    color:#fff; font-weight:700; font-size:12px;
+}
+
+.msg-bubble {
+    max-width:82%; padding:12px 16px; border-radius:16px;
+    font-size:13px; line-height:1.6;
+    animation:msgIn .25s ease;
+}
+@keyframes msgIn { from { opacity:0; transform:translateY(6px); } }
+
+.msg-wrap.bot .msg-bubble {
+    background:rgba(255,255,255,.06);
+    border:1px solid var(--border);
+    border-bottom-left-radius:4px;
+    color:var(--text);
+}
+.msg-wrap.user .msg-bubble {
+    background:linear-gradient(135deg,rgba(238, 54, 128,.25),rgba(238, 54, 128,.2));
+    border:1px solid rgba(238, 54, 128,.3);
+    border-bottom-right-radius:4px;
+    color:var(--text);
+}
+
+/* Typing indicator */
+.typing-dots { display:flex; gap:4px; align-items:center; padding:4px 0; }
+.typing-dot {
+    width:6px; height:6px; border-radius:50%; background:var(--pink);
+    animation:typingBounce 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay:.2s; }
+.typing-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes typingBounce { 0%,60%,100% { transform:translateY(0); } 30% { transform:translateY(-6px); } }
+
+/* Quick actions / botões de escolha */
+.quick-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+.qa-btn {
+    padding:8px 14px; border-radius:20px;
+    background:rgba(238, 54, 128,.12); border:1px solid rgba(238, 54, 128,.3);
+    color:var(--text); font-size:12px; font-weight:600; cursor:pointer;
+    font-family:var(--font); transition:all .18s;
+}
+.qa-btn:hover { background:rgba(238, 54, 128,.25); border-color:var(--pink); transform:translateY(-1px); }
+
+/* Chat input */
+.chat-input-area {
+    padding:16px 20px;
+    border-top:1px solid var(--border);
+    background:rgba(8,8,22,.5);
+    flex-shrink:0;
+}
+.input-row {
+    display:flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,.04); border:1px solid var(--border2);
+    border-radius:14px; padding:8px 14px;
+    transition:border-color .2s;
+}
+.input-row:focus-within { border-color:var(--pink-dim); }
+.chat-input {
+    flex:1; background:none; border:none; outline:none;
+    font-size:13px; font-family:var(--font); color:var(--text); resize:none;
+    line-height:1.5; max-height:80px;
+}
+.chat-input::placeholder { color:var(--muted); }
+.send-btn {
+    width:32px; height:32px; border-radius:9px; border:none; cursor:pointer;
+    background:linear-gradient(135deg,var(--pink),#d42e72);
+    display:flex; align-items:center; justify-content:center;
+    transition:opacity .2s, transform .15s; flex-shrink:0;
+}
+.send-btn:hover { opacity:.85; transform:scale(1.08); }
+.send-btn:disabled { opacity:.35; cursor:default; transform:none; }
+
+/* ══════════════════════════════════════════════════
+   PAINEL DIREITO — CONFIG / DASHBOARD / RESULTADOS
+══════════════════════════════════════════════════ */
+.panel-col {
+    background:rgba(6,6,16,.95);
+    border-left:1px solid var(--border);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    position:relative;
+}
+
+.panel-header {
+    display:flex; align-items:center; gap:10px;
+    padding:16px 20px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+}
+.panel-header-icon { font-size:18px; }
+.panel-header-title { font-size:14px; font-weight:700; flex:1; }
+.panel-header-badge {
+    font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    padding:3px 10px; border-radius:20px;
+}
+.badge-idle     { background:rgba(80,80,122,.2);   color:var(--muted); }
+.badge-running  { background:rgba(255,193,7,.15);  color:#ffc107; animation:badgePulse 1.5s ease infinite; }
+.badge-done-ok  { background:rgba(76,175,80,.15);  color:#4caf50; }
+.badge-done-err { background:rgba(244,67,54,.15);  color:#f44336; }
+@keyframes badgePulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+.panel-body { flex:1; overflow-y:auto; overflow-x:hidden; }
+.panel-body::-webkit-scrollbar { width:4px; }
+.panel-body::-webkit-scrollbar-thumb { background:var(--pink-dim); border-radius:4px; }
+
+/* ── VIEW switcher ── */
+.view { display:none; padding:16px 18px; animation:fadeIn .3s ease; }
+.view.active { display:block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } }
+
+/* ── VIEW CONFIG ── */
+.config-card {
+    background:rgba(255,255,255,.03); border:1px solid var(--border);
+    border-radius:14px; margin-bottom:12px; overflow:hidden;
+}
+.config-card-title {
+    font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.1em; text-transform:uppercase;
+    padding:12px 14px 8px;
+}
+.config-row {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 14px; border-bottom:1px solid rgba(255,255,255,.03);
+}
+.config-row:last-child { border-bottom:none; }
+.config-label { font-size:11px; color:var(--muted); width:90px; flex-shrink:0; }
+.config-value {
+    font-size:12px; font-weight:600; flex:1;
+    color:var(--text);
+}
+.config-value.empty { color:rgba(255,255,255,.18); font-weight:400; }
+.config-value.filled { color:var(--pink); }
+
+/* Test type badges */
+.test-type-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700;
+}
+
+/* Script preview */
+.script-preview {
+    background:#0a0a10; border:1px solid var(--border);
+    border-radius:12px; padding:14px;
+    font-family:'Fira Mono','Cascadia Code',monospace;
+    font-size:11px; line-height:1.7; color:#c8d3f5;
+    white-space:pre-wrap; word-break:break-all;
+    max-height:300px; overflow-y:auto;
+    margin-top:4px;
+}
+.script-preview::-webkit-scrollbar { width:3px; }
+.script-preview::-webkit-scrollbar-thumb { background:var(--pink-dim); border-radius:3px; }
+
+/* ── VIEW DASHBOARD ── */
+.metric-cards {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:10px; margin-bottom:14px;
+}
+.metric-card {
+    background:rgba(255,255,255,.03); border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px;
+    text-align:center;
+}
+.metric-card-icon  { font-size:18px; margin-bottom:6px; }
+.metric-card-value { font-size:28px; font-weight:800; line-height:1; }
+.metric-card-label { font-size:10px; color:var(--muted); margin-top:4px; }
+.metric-card-sub   { font-size:11px; font-weight:600; margin-top:3px; }
+
+.mc-vus   .metric-card-value { color:var(--blue); }
+.mc-speed .metric-card-value { font-size:18px; padding-top:4px; }
+.mc-rps   .metric-card-value { color:#a78bfa; }
+.mc-error .metric-card-value { color:var(--red); }
+
+.speed-fast   { color:var(--green) !important; }
+.speed-medium { color:var(--yellow) !important; }
+.speed-slow   { color:var(--red)   !important; }
+.error-low    { color:var(--green) !important; }
+.error-medium { color:var(--yellow) !important; }
+.error-high   { color:var(--red)   !important; }
+
+.chart-container {
+    background:rgba(255,255,255,.02); border:1px solid var(--border);
+    border-radius:14px; padding:14px; margin-bottom:12px;
+}
+.chart-title {
+    font-size:11px; font-weight:700; color:var(--muted);
+    letter-spacing:.08em; text-transform:uppercase;
+    margin-bottom:12px;
+}
+.chart-wrap { position:relative; height:100px; }
+
+/* Progress bar */
+.progress-wrap { margin-bottom:12px; }
+.progress-label {
+    display:flex; justify-content:space-between;
+    font-size:11px; color:var(--muted); margin-bottom:6px;
+}
+.progress-bar-bg {
+    height:6px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden;
+}
+.progress-bar-fill {
+    height:100%; border-radius:3px;
+    background:linear-gradient(90deg,var(--pink),#d42e72);
+    transition:width .5s ease;
+    width:0%;
+}
+
+/* Live log */
+.log-section { margin-top:4px; }
+.log-title {
+    font-size:11px; font-weight:700; color:var(--muted);
+    letter-spacing:.08em; text-transform:uppercase;
+    margin-bottom:8px;
+}
+.log-box {
+    background:#050510; border:1px solid var(--border);
+    border-radius:10px; padding:10px 12px;
+    font-family:'Fira Mono',monospace; font-size:10px; line-height:1.7; color:#7a8ab8;
+    max-height:150px; overflow-y:auto;
+}
+.log-box::-webkit-scrollbar { width:3px; }
+.log-box::-webkit-scrollbar-thumb { background:var(--pink-dim); border-radius:3px; }
+.log-line       { padding:0; }
+.log-line.pass  { color:#4caf50; }
+.log-line.warn  { color:#ff9800; }
+.log-line.error { color:#f44336; }
+
+/* ── VIEW RESULTADOS ── */
+.result-score-ring {
+    display:flex; flex-direction:column; align-items:center;
+    padding:20px; text-align:center; margin-bottom:12px;
+}
+.score-circle {
+    width:100px; height:100px; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border:4px solid var(--green);
+    margin-bottom:12px;
+    position:relative;
+}
+.score-circle::before {
+    content:''; position:absolute; inset:-8px; border-radius:50%;
+    border:1px solid rgba(76,175,80,.2);
+}
+.score-number { font-size:32px; font-weight:900; line-height:1; }
+.score-label  { font-size:10px; color:var(--muted); margin-top:2px; }
+.score-status { font-size:14px; font-weight:700; }
+
+.score-circle.atencao  { border-color:var(--yellow); }
+.score-circle.atencao .score-number  { color:var(--yellow); }
+.score-status.atencao  { color:var(--yellow); }
+.score-circle.critico  { border-color:var(--red); }
+.score-circle.critico .score-number  { color:var(--red); }
+.score-status.critico  { color:var(--red); }
+.score-circle.saudavel .score-number { color:var(--green); }
+.score-status.saudavel { color:var(--green); }
+
+.result-section {
+    background:rgba(255,255,255,.03); border:1px solid var(--border);
+    border-radius:14px; margin-bottom:10px; overflow:hidden;
+}
+.result-section-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px; cursor:pointer;
+    font-size:12px; font-weight:700;
+    border-bottom:1px solid transparent;
+    transition:background .18s;
+}
+.result-section-header:hover { background:rgba(255,255,255,.03); }
+.result-section-header.open { border-bottom-color:rgba(255,255,255,.05); }
+.result-section-body { padding:12px 14px; }
+
+.result-metrics-grid {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:8px;
+}
+.res-metric {
+    background:rgba(255,255,255,.03); border:1px solid var(--border);
+    border-radius:10px; padding:10px 12px; text-align:center;
+}
+.res-metric-val { font-size:18px; font-weight:800; }
+.res-metric-lbl { font-size:10px; color:var(--muted); margin-top:2px; }
+
+.analysis-text { font-size:12px; line-height:1.7; color:rgba(240,240,248,.75); }
+
+.issue-list, .rec-list, .high-list { list-style:none; }
+.issue-list li, .rec-list li, .high-list li {
+    font-size:12px; line-height:1.5; padding:5px 0;
+    border-bottom:1px solid rgba(255,255,255,.04);
+    display:flex; gap:8px;
+}
+.issue-list li::before { content:'⚠'; color:var(--yellow); flex-shrink:0; }
+.rec-list   li::before { content:'💡'; flex-shrink:0; }
+.high-list  li::before { content:'✅'; color:var(--green); flex-shrink:0; }
+
+/* Panel footer */
+.panel-footer {
+    padding:14px 18px; border-top:1px solid var(--border);
+    display:flex; gap:10px; align-items:center; flex-shrink:0;
+    background:rgba(8,8,22,.7);
+}
+.pf-btn {
+    padding:9px 18px; border-radius:22px; font-size:12px; font-weight:600;
+    cursor:pointer; border:none; font-family:var(--font);
+    transition:all .2s; display:flex; align-items:center; gap:6px;
+}
+.pf-primary   { background:linear-gradient(135deg,var(--pink),#d42e72); color:#fff; }
+.pf-primary:hover { opacity:.85; transform:translateY(-1px); }
+.pf-secondary { background:rgba(255,255,255,.07); color:var(--text); border:1px solid var(--border2); }
+.pf-secondary:hover { background:rgba(255,255,255,.12); }
+.pf-danger    { background:rgba(244,67,54,.15); color:#f44336; border:1px solid rgba(244,67,54,.3); }
+.pf-danger:hover { background:rgba(244,67,54,.25); }
+
+/* ── TOPBAR ── */
+.topbar {
+    grid-column:1/-1;
+    display:flex; align-items:center; gap:14px;
+    padding:0 20px; height:56px;
+    background:rgba(5,5,11,.9);
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(20px);
+    z-index:100;
+    grid-row:1;
+}
+.layout {
+    grid-template-rows:56px 1fr;
+    grid-template-columns:210px 1fr 500px;
+}
+.topbar { grid-column:1/-1; grid-row:1; }
+.sidebar { grid-row:2; }
+.chat-col { grid-row:2; }
+.panel-col { grid-row:2; }
+
+.topbar-logo { font-size:14px; font-weight:800; }
+.topbar-logo span { color:var(--pink); }
+a.topbar-logo {
+    text-decoration:none;
+    color:inherit;
+    cursor:pointer;
+    border-radius:8px;
+    padding:4px 6px;
+    margin:-4px -6px;
+    transition:background .2s, opacity .2s;
+}
+a.topbar-logo:hover { background:rgba(255,255,255,.06); opacity:0.95; }
+.topbar-sep { color:rgba(255,255,255,.15); }
+.topbar-title { font-size:13px; font-weight:700; color:var(--text); }
+.topbar-subtitle { font-size:11px; color:var(--muted); }
+.topbar-spacer { flex:1; }
+.topbar-back {
+    display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+    color:var(--muted); text-decoration:none; padding:6px 12px; border-radius:8px;
+    border:1px solid var(--border); transition:all .18s;
+}
+.topbar-back:hover { color:var(--text); border-color:var(--border2); background:rgba(255,255,255,.04); }
+
+/* ── WELCOME GRAPHIC (empty state) ── */
+.welcome-graphic {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    height:100%; gap:16px; padding:40px;
+    text-align:center;
+}
+.welcome-icon {
+    width:72px; height:72px; border-radius:20px;
+    background:linear-gradient(135deg,rgba(238, 54, 128,.2),rgba(238, 54, 128,.2));
+    border:1px solid rgba(238, 54, 128,.3);
+    display:flex; align-items:center; justify-content:center;
+    font-size:32px;
+    animation:iconFloat 3s ease-in-out infinite;
+}
+@keyframes iconFloat {
+    0%,100%{ transform:translateY(0); }
+    50%    { transform:translateY(-8px); }
+}
+.welcome-title   { font-size:18px; font-weight:800; }
+.welcome-subtitle { font-size:13px; color:var(--muted); line-height:1.6; max-width:300px; }
+.welcome-features {
+    display:flex; flex-direction:column; gap:10px;
+    width:100%; max-width:320px; text-align:left; margin-top:8px;
+}
+.wf-item {
+    display:flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,.03); border:1px solid var(--border);
+    border-radius:10px; padding:10px 14px;
+    font-size:12px; color:rgba(240,240,248,.7);
+}
+.wf-icon { font-size:16px; flex-shrink:0; }
+
+/* ── STATUS OVERLAY (loading/generating) ── */
+.overlay {
+    position:absolute; inset:0; z-index:50;
+    background:rgba(5,5,11,.85); backdrop-filter:blur(8px);
+    display:none; flex-direction:column;
+    align-items:center; justify-content:center; gap:16px;
+    text-align:center;
+}
+.overlay.show { display:flex; }
+.overlay-spinner {
+    width:48px; height:48px; border-radius:50%;
+    border:3px solid rgba(238, 54, 128,.2);
+    border-top-color:var(--pink);
+    animation:spin .9s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.overlay-text  { font-size:14px; font-weight:700; }
+.overlay-sub   { font-size:12px; color:var(--muted); }
+
+/* ── MODAL SALVAR ── */
+.modal-backdrop {
+    position:fixed; inset:0; z-index:200;
+    background:rgba(2,2,10,.88); backdrop-filter:blur(16px);
+    display:none; align-items:center; justify-content:center;
+}
+.modal-backdrop.show { display:flex; }
+.modal {
+    width:400px; background:var(--glass2); border:1px solid var(--border2);
+    border-radius:18px; padding:28px; box-shadow:0 24px 60px rgba(0,0,0,.6);
+    animation:modalIn .25s ease;
+}
+@keyframes modalIn { from { opacity:0; transform:scale(.96) translateY(-10px); } }
+.modal-title { font-size:16px; font-weight:800; margin-bottom:6px; }
+.modal-sub   { font-size:12px; color:var(--muted); margin-bottom:20px; }
+.modal-label { font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px; display:block; }
+.modal-input {
+    width:100%; background:rgba(255,255,255,.05); border:1px solid var(--border2);
+    border-radius:10px; padding:10px 14px;
+    font-size:13px; font-family:var(--font); color:var(--text);
+    outline:none; margin-bottom:20px;
+    transition:border-color .2s;
+}
+.modal-input:focus { border-color:var(--pink-dim); }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+.modal-btn {
+    padding:9px 20px; border-radius:20px; border:none; font-size:12px; font-weight:600;
+    cursor:pointer; font-family:var(--font); transition:all .2s;
+}
+.modal-btn-primary   { background:linear-gradient(135deg,var(--pink),#d42e72); color:#fff; }
+.modal-btn-primary:hover { opacity:.85; }
+.modal-btn-secondary { background:rgba(255,255,255,.07); color:var(--text); border:1px solid var(--border2); }
+.modal-btn-secondary:hover { background:rgba(255,255,255,.12); }
+
+/* ── PRINT ── */
+@media print {
+    /* ── 1. Reset: desfaz overflow e altura fixos do app ──────────
+       O layout usa position:fixed + height:100vh + overflow:hidden,
+       o que "prende" o conteúdo em uma página. Aqui desfazemos tudo. */
+    html, body {
+        height:auto         !important;
+        width:100%          !important;
+        overflow:visible    !important;
+        background:#fff     !important;
+        color:#111          !important;
+        margin:0; padding:0;
+    }
+    /* Remove o grid decorativo do fundo */
+    body::before { display:none !important; }
+
+    /* Tudo sem cor de fundo dark */
+    *, *::before, *::after {
+        color:#111          !important;
+        background:transparent !important;
+        box-shadow:none     !important;
+        text-shadow:none    !important;
+    }
+
+    /* ── 2. Desestrutura o layout grid fixo ────────────────────── */
+    .layout {
+        position:static     !important;   /* remove position:fixed */
+        display:block       !important;
+        height:auto         !important;
+        width:100%          !important;
+        overflow:visible    !important;
+        inset:auto          !important;
+    }
+
+    /* ── 3. Esconde tudo menos o painel de resultados ──────────── */
+    .sidebar, .chat-col, .topbar, .panel-footer,
+    .log-section, .chart-container, .overlay, .modal-backdrop,
+    #view-config, #view-dashboard,
+    .footer-run, .footer-running, .footer-results { display:none !important; }
+
+    /* ── 4. Painel de resultados ocupa a página toda ───────────── */
+    .panel-col {
+        display:block       !important;
+        position:static     !important;
+        width:100%          !important;
+        height:auto         !important;
+        max-height:none     !important;
+        overflow:visible    !important;
+        padding:0           !important;
+    }
+    .panel-body {
+        overflow:visible    !important;
+        height:auto         !important;
+        max-height:none     !important;
+        padding:12px        !important;
+    }
+
+    /* ── 5. Mostra só #view-results ───────────────────────────── */
+    .view               { display:none    !important; }
+    .view#view-results  { display:block   !important;
+                          overflow:visible !important;
+                          height:auto     !important; }
+
+    /* ── 6. Seções colapsáveis — sempre abertas e sem corte ────── */
+    .result-section-body {
+        display:block       !important;
+        overflow:visible    !important;
+        max-height:none     !important;
+        height:auto         !important;
+    }
+    /* Seções compactas (cabeçalho + métricas): não quebra no meio */
+    .result-section {
+        border:1px solid #ccc !important;
+        border-radius:6px   !important;
+        margin-bottom:10px  !important;
+        overflow:visible    !important;
+        page-break-inside:avoid;   /* Safari/Firefox */
+        break-inside:avoid;        /* Chrome/Edge */
+    }
+    /* Análise simples e técnica podem ser longas: DEIXA quebrar */
+    .result-section.allow-break {
+        page-break-inside:auto  !important;
+        break-inside:auto       !important;
+    }
+    .result-section-header {
+        background:#f0f0f0  !important;
+        color:#111          !important;
+        padding:8px 12px    !important;
+        font-weight:600;
+        /* Nunca quebra logo depois do cabeçalho */
+        page-break-after:avoid;
+        break-after:avoid;
+    }
+
+    /* ── 7. Score ring ─────────────────────────────────────────── */
+    .result-score-ring {
+        text-align:center;
+        margin-bottom:14px;
+        page-break-inside:avoid;
+        break-inside:avoid;
+    }
+    .score-circle {
+        border:4px solid #333   !important;
+        background:#f9f9f9      !important;
+        width:80px              !important;
+        height:80px             !important;
+        border-radius:50%       !important;
+        display:inline-flex     !important;
+        align-items:center      !important;
+        justify-content:center  !important;
+        flex-direction:column   !important;
+    }
+    .score-circle.saudavel { border-color:#16a34a !important; }
+    .score-circle.atencao  { border-color:#d97706 !important; }
+    .score-circle.critico  { border-color:#dc2626 !important; }
+    .score-number { color:#111 !important; font-size:22px !important; font-weight:700 !important; }
+    .score-label  { color:#555 !important; font-size:10px !important; }
+    .score-status.saudavel { color:#16a34a !important; }
+    .score-status.atencao  { color:#d97706 !important; }
+    .score-status.critico  { color:#dc2626 !important; }
+
+    /* ── 8. Grid de métricas ───────────────────────────────────── */
+    .result-metrics-grid {
+        display:grid            !important;
+        grid-template-columns:repeat(3,1fr) !important;
+        gap:6px                 !important;
+    }
+    .res-metric     { border:1px solid #ddd !important; padding:6px !important; text-align:center; }
+    .res-metric-val { font-size:15px !important; font-weight:700 !important; color:#111 !important; }
+    .res-metric-lbl { font-size:10px !important; color:#555 !important; }
+
+    /* ── 9. Textos de análise ──────────────────────────────────── */
+    .analysis-text   { color:#222 !important; line-height:1.7; font-size:12px !important; }
+    ul.issue-list li,
+    ul.rec-list li,
+    ul.high-list li  { color:#111 !important; font-size:12px !important; margin-bottom:3px !important; }
+
+    /* ── 10. Configuração da página A4 ────────────────────────── */
+    @page { margin:15mm; size:A4 portrait; }
+}
+</style>
+    <link rel="stylesheet" href="/css/theme-mode-global.css?v=6">
+</head>
+<body>
+
+<div class="layout">
+    <!-- ════ TOPBAR ════ -->
+    <div class="topbar">
+        <a href="/home" class="topbar-logo" style="display:flex;align-items:center;gap:8px;" aria-label="QApilot — ir para o início">
+            <img src="/branding/qapilot-universe-logo.png" alt="" class="topbar-logo-img" width="24" height="24" decoding="async" aria-hidden="true">
+            QA<span>pilot</span>
+        </a>
+        <span class="topbar-sep">›</span>
+        <div>
+            <div class="topbar-title">⚡ Performance Lab</div>
+            <div class="topbar-subtitle">Testes de performance guiados por IA</div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button type="button" class="theme-mode-header-btn" id="theme-mode-toggle" title="Alternar tema claro / escuro" aria-label="Alternar tema claro ou escuro"></button>
+        <a href="/home" class="topbar-back">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+            Voltar
+        </a>
+    </div>
+
+    <!-- ════ SIDEBAR ════ -->
+    <div class="sidebar">
+        <a href="/home" class="sidebar-logo">
+            <div class="sidebar-logo-icon">
+                <img src="/branding/qapilot-universe-logo.png" alt="QApilot" class="sidebar-logo-img" width="40" height="40" decoding="async">
+            </div>
+            <div>
+                <div class="sidebar-logo-text">QApilot</div>
+                <div class="sidebar-logo-sub">Performance Lab</div>
+            </div>
+        </a>
+
+        <div class="sidebar-nav">
+            <div class="nav-item active" onclick="newTest()">
+                <div class="nav-icon">✨</div>
+                <span>Novo Teste</span>
+            </div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section-title">Testes Salvos</div>
+
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" id="searchInput" placeholder="Buscar testes..." oninput="filterSaved(this.value)">
+        </div>
+
+        <div class="saved-list" id="savedList">
+            <div class="saved-empty">Nenhum teste salvo ainda.</div>
+        </div>
+    </div>
+
+    <!-- ════ CHAT WIZARD ════ -->
+    <div class="chat-col">
+        <!-- Step indicator -->
+        <div class="step-bar" id="stepBar">
+            <div class="step-item active" id="step-INIT">
+                <div class="step-dot">1</div><span>Objetivo</span>
+            </div>
+            <span class="step-arrow">›</span>
+            <div class="step-item" id="step-TEST_TYPE">
+                <div class="step-dot">2</div><span>Tipo</span>
+            </div>
+            <span class="step-arrow">›</span>
+            <div class="step-item" id="step-CONFIG">
+                <div class="step-dot">3</div><span>Config</span>
+            </div>
+            <span class="step-arrow">›</span>
+            <div class="step-item" id="step-LOAD">
+                <div class="step-dot">4</div><span>Carga</span>
+            </div>
+            <span class="step-arrow">›</span>
+            <div class="step-item" id="step-READY">
+                <div class="step-dot">5</div><span>Script</span>
+            </div>
+            <span class="step-arrow">›</span>
+            <div class="step-item" id="step-RUNNING">
+                <div class="step-dot">6</div><span>Executar</span>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <!-- Input -->
+        <div class="chat-input-area">
+            <div class="input-row">
+                <textarea
+                    id="chatInput"
+                    class="chat-input"
+                    placeholder="Digite sua resposta…"
+                    rows="1"
+                    onkeydown="handleKey(event)"
+                    oninput="autoResize(this)"
+                ></textarea>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════ PAINEL DINÂMICO ════ -->
+    <div class="panel-col">
+        <div class="panel-header">
+            <div class="panel-header-icon" id="panelIcon">🎯</div>
+            <div class="panel-header-title" id="panelTitle">Configuração do Teste</div>
+            <span class="panel-header-badge badge-idle" id="panelBadge">Aguardando</span>
+        </div>
+
+        <div class="panel-body" id="panelBody">
+            <!-- VIEW: Config preview (default) -->
+            <div class="view active" id="view-config">
+                <!-- Welcome state -->
+                <div class="welcome-graphic" id="welcomeState">
+                    <div class="welcome-icon">⚡</div>
+                    <div class="welcome-title">Performance Lab</div>
+                    <div class="welcome-subtitle">Converse com o assistente para configurar seu teste. Nenhum conhecimento técnico necessário.</div>
+                    <div class="welcome-features">
+                        <div class="wf-item"><span class="wf-icon">📡</span>Teste endpoints e APIs</div>
+                        <div class="wf-item"><span class="wf-icon">👥</span>Simule até milhares de usuários</div>
+                        <div class="wf-item"><span class="wf-icon">📊</span>Dashboard em tempo real</div>
+                        <div class="wf-item"><span class="wf-icon">🤖</span>Análise inteligente com IA</div>
+                    </div>
+                </div>
+
+                <!-- Config preview (fills as chat progresses) -->
+                <div id="configPreview" style="display:none">
+                    <div class="config-card">
+                        <div class="config-card-title">Alvo do Teste</div>
+                        <div class="config-row">
+                            <span class="config-label">Tipo de alvo</span>
+                            <span class="config-value empty" id="cv-targetType">—</span>
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">URL / Endpoint</span>
+                            <span class="config-value empty" id="cv-url" style="word-break:break-all;font-size:11px">—</span>
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Método HTTP</span>
+                            <span class="config-value empty" id="cv-method">—</span>
+                        </div>
+                    </div>
+                    <div class="config-card">
+                        <div class="config-card-title">Tipo de Teste</div>
+                        <div class="config-row">
+                            <span class="config-label">Modalidade</span>
+                            <span class="config-value empty" id="cv-testType">—</span>
+                        </div>
+                    </div>
+                    <div class="config-card">
+                        <div class="config-card-title">Intensidade da Carga</div>
+                        <div class="config-row">
+                            <span class="config-label">Usuários simult.</span>
+                            <span class="config-value empty" id="cv-vus">—</span>
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Duração</span>
+                            <span class="config-value empty" id="cv-duration">—</span>
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">⏱ Ramp-up</span>
+                            <span class="config-value empty" id="cv-rampup" title="Tempo de aquecimento: usuários sobem gradualmente até o total">—</span>
+                        </div>
+                    </div>
+                    <div id="scriptSection" style="display:none">
+                        <div class="config-card-title" style="padding:12px 4px 8px;font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700">Script k6 Gerado</div>
+                        <div class="script-preview" id="scriptPreview"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: Dashboard ao vivo -->
+            <div class="view" id="view-dashboard">
+                <div class="progress-wrap">
+                    <div class="progress-label">
+                        <span>Progresso</span>
+                        <span id="progressTime">0s</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progressFill"></div>
+                    </div>
+                </div>
+
+                <div class="metric-cards">
+                    <div class="metric-card mc-vus">
+                        <div class="metric-card-icon">👥</div>
+                        <div class="metric-card-value" id="mc-vus">0</div>
+                        <div class="metric-card-label">Usuários ativos</div>
+                    </div>
+                    <div class="metric-card mc-speed">
+                        <div class="metric-card-icon">⚡</div>
+                        <div class="metric-card-value speed-fast" id="mc-speed">—</div>
+                        <div class="metric-card-label">Velocidade</div>
+                        <div class="metric-card-sub" id="mc-speed-ms" style="color:var(--muted)">—</div>
+                    </div>
+                    <div class="metric-card mc-rps">
+                        <div class="metric-card-icon">🔁</div>
+                        <div class="metric-card-value" id="mc-rps">0</div>
+                        <div class="metric-card-label">Req/segundo</div>
+                    </div>
+                    <div class="metric-card mc-error">
+                        <div class="metric-card-icon">❌</div>
+                        <div class="metric-card-value error-low" id="mc-error">0%</div>
+                        <div class="metric-card-label">Taxa de erro</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Latência (ms) ao longo do tempo</div>
+                    <div class="chart-wrap">
+                        <canvas id="latencyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Requisições por segundo</div>
+                    <div class="chart-wrap">
+                        <canvas id="rpsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="log-section">
+                    <div class="log-title">Logs ao vivo</div>
+                    <div class="log-box" id="logBox"></div>
+                </div>
+            </div>
+
+            <!-- VIEW: Resultados -->
+            <div class="view" id="view-results">
+                <div class="result-score-ring">
+                    <div class="score-circle saudavel" id="scoreCircle">
+                        <div class="score-number" id="scoreNumber">—</div>
+                        <div class="score-label">SCORE</div>
+                    </div>
+                    <div class="score-status saudavel" id="scoreStatus">Analisando…</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:6px;max-width:300px;text-align:center" id="scoreSummary"></div>
+                </div>
+
+                <!-- Métricas finais -->
+                <div class="result-section">
+                    <div class="result-section-header open" onclick="toggleSection(this)">
+                        <span>📊 Métricas</span><span>▲</span>
+                    </div>
+                    <div class="result-section-body">
+                        <div class="result-metrics-grid">
+                            <div class="res-metric">
+                                <div class="res-metric-val" id="res-total">—</div>
+                                <div class="res-metric-lbl">Total Req.</div>
+                            </div>
+                            <div class="res-metric">
+                                <div class="res-metric-val" id="res-error" style="color:var(--red)">—</div>
+                                <div class="res-metric-lbl">Erros</div>
+                            </div>
+                            <div class="res-metric">
+                                <div class="res-metric-val" style="color:var(--blue)" id="res-p95">—</div>
+                                <div class="res-metric-lbl">p95 (ms)</div>
+                            </div>
+                            <div class="res-metric">
+                                <div class="res-metric-val" style="color:#a78bfa" id="res-p99">—</div>
+                                <div class="res-metric-lbl">p99 (ms)</div>
+                            </div>
+                            <div class="res-metric">
+                                <div class="res-metric-val" style="color:var(--green)" id="res-avg">—</div>
+                                <div class="res-metric-lbl">Latência Avg</div>
+                            </div>
+                            <div class="res-metric">
+                                <div class="res-metric-val" style="color:var(--muted)" id="res-max">—</div>
+                                <div class="res-metric-lbl">Latência Max</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Análise simples — pode ser longa, permite quebra de página -->
+                <div class="result-section allow-break">
+                    <div class="result-section-header open" onclick="toggleSection(this)">
+                        <span>💬 Em linguagem simples</span><span>▲</span>
+                    </div>
+                    <div class="result-section-body">
+                        <p class="analysis-text" id="res-simple">—</p>
+                    </div>
+                </div>
+
+                <!-- Problemas -->
+                <div class="result-section" id="res-issues-section" style="display:none">
+                    <div class="result-section-header" onclick="toggleSection(this)">
+                        <span>⚠️ Problemas</span><span>▼</span>
+                    </div>
+                    <div class="result-section-body" style="display:none">
+                        <ul class="issue-list" id="res-issues"></ul>
+                    </div>
+                </div>
+
+                <!-- Recomendações -->
+                <div class="result-section" id="res-rec-section" style="display:none">
+                    <div class="result-section-header" onclick="toggleSection(this)">
+                        <span>💡 Recomendações</span><span>▼</span>
+                    </div>
+                    <div class="result-section-body" style="display:none">
+                        <ul class="rec-list" id="res-recs"></ul>
+                    </div>
+                </div>
+
+                <!-- Destaques positivos -->
+                <div class="result-section" id="res-high-section" style="display:none">
+                    <div class="result-section-header" onclick="toggleSection(this)">
+                        <span>✅ Pontos Positivos</span><span>▼</span>
+                    </div>
+                    <div class="result-section-body" style="display:none">
+                        <ul class="high-list" id="res-highlights"></ul>
+                    </div>
+                </div>
+
+                <!-- Análise técnica — pode ser longa, permite quebra de página -->
+                <div class="result-section allow-break">
+                    <div class="result-section-header" onclick="toggleSection(this)">
+                        <span>🔬 Análise Técnica</span><span>▼</span>
+                    </div>
+                    <div class="result-section-body" style="display:none">
+                        <p class="analysis-text" id="res-technical">—</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel footer -->
+        <div class="panel-footer" id="panelFooter">
+            <div id="footer-idle" style="width:100%;display:flex;gap:10px;align-items:center">
+                <span style="font-size:11px;color:var(--muted);flex:1">Converse com o assistente →</span>
+            </div>
+            <div id="footer-run" style="display:none;width:100%;flex-direction:row;gap:10px">
+                <button class="pf-btn pf-primary" onclick="startRun()">▶ Executar Teste</button>
+                <button class="pf-btn pf-secondary" onclick="editScript()">✏️ Ver Script</button>
+            </div>
+            <div id="footer-running" style="display:none;width:100%;flex-direction:row;gap:10px">
+                <button class="pf-btn pf-danger" onclick="cancelRun()">⛔ Cancelar</button>
+                <span style="font-size:11px;color:var(--muted);flex:1;padding-left:4px" id="runningLabel">Executando…</span>
+            </div>
+            <div id="footer-results" style="display:none;width:100%;flex-direction:row;gap:10px">
+                <button class="pf-btn pf-primary" onclick="openSaveModal()">💾 Salvar</button>
+                <button class="pf-btn pf-secondary" onclick="printReport()">📄 PDF</button>
+                <button class="pf-btn pf-secondary" onclick="newTest()">🔄 Novo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Overlay loading -->
+<div class="overlay" id="overlay">
+    <div class="overlay-spinner"></div>
+    <div class="overlay-text" id="overlayText">Gerando script…</div>
+    <div class="overlay-sub" id="overlaySub">A IA está criando o script k6 para você</div>
+</div>
+
+<!-- Modal salvar -->
+<div class="modal-backdrop" id="saveModal">
+    <div class="modal">
+        <div class="modal-title">💾 Salvar Teste</div>
+        <div class="modal-sub">Dê um nome para encontrar facilmente depois.</div>
+        <label class="modal-label">Nome do teste</label>
+        <input class="modal-input" id="saveNameInput" placeholder="Ex: Carga Portal Produção" maxlength="80">
+        <div class="modal-actions">
+            <button class="modal-btn modal-btn-secondary" onclick="closeSaveModal()">Cancelar</button>
+            <button class="modal-btn modal-btn-primary" onclick="saveTest()">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════ -->
+<script>
+// ── Estado global ──────────────────────────────────────────
+let wizardState = {
+    step        : 'INIT',
+    targetType  : null,
+    testType    : null,
+    testTypeLabel: null,
+    config      : { url: null, method: null, vus: null, duration: null, rampUp: null, steps: null },
+};
+let chatHistory  = [];
+let _sse         = null;
+let _finalMetrics = null;
+let _testId      = null;
+let _runToken    = null;   // token de execução — evita problema de sessão no EventSource
+let _script      = '';
+let _estDuration = 60; // segundos estimados do teste
+let _startTime   = null;
+let _progressInterval = null;
+let _loadSuggestionShown = false; // garante que a sugestão de carga aparece só 1× por teste
+
+// Chart.js instances
+let _latencyChart = null;
+let _rpsChart     = null;
+
+// ── Boot ────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    initCharts();
+    loadSavedList();
+    sendWelcome();
+});
+
+function sendWelcome() {
+    addBotMessage(
+        `Olá! 🚀 Vamos testar o desempenho do seu sistema.\n\nEstou aqui para te guiar passo a passo — não precisa ter conhecimento técnico.\n\nVocê quer testar:`,
+        [
+            { label: '📡 Uma URL ou API específica', value: 'endpoint' },
+            { label: '🗺️ O caminho completo de um usuário', value: 'fluxo' },
+        ]
+    );
+}
+
+// ── Chat functions ──────────────────────────────────────────
+function addBotMessage(text, quickActions) {
+    const msgs = document.getElementById('chatMessages');
+
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap bot';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    avatar.textContent = '🤖';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+
+    // Formatar texto com quebras de linha
+    bubble.innerHTML = text.replace(/\n/g, '<br>');
+
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+    msgs.appendChild(wrap);
+
+    if (quickActions && quickActions.length > 0) {
+        const qa = document.createElement('div');
+        qa.className = 'quick-actions';
+        quickActions.forEach(a => {
+            const btn = document.createElement('button');
+            btn.className = 'qa-btn';
+            btn.textContent = a.label;
+            btn.onclick = () => {
+                // Remove quick actions
+                qa.remove();
+                sendUserMessage(a.value);
+            };
+            qa.appendChild(btn);
+        });
+        // Append quick actions after the bot message
+        const qaWrap = document.createElement('div');
+        qaWrap.style.cssText = 'padding:0 0 0 42px';
+        qaWrap.appendChild(qa);
+        msgs.appendChild(qaWrap);
+    }
+
+    scrollMessages();
+}
+
+function addUserMessage(text) {
+    const msgs = document.getElementById('chatMessages');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap user';
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    avatar.textContent = '👤';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    wrap.appendChild(avatar);
+    msgs.appendChild(wrap);
+    scrollMessages();
+}
+
+function showTyping() {
+    const msgs = document.getElementById('chatMessages');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap bot';
+    wrap.id = 'typingIndicator';
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    avatar.textContent = '🤖';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.innerHTML = '<div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+    msgs.appendChild(wrap);
+    scrollMessages();
+}
+
+function hideTyping() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+}
+
+function scrollMessages() {
+    const msgs = document.getElementById('chatMessages');
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── Enviar mensagem ─────────────────────────────────────────
+function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+async function sendMessage() {
+    const inp  = document.getElementById('chatInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = ''; autoResize(inp);
+    sendUserMessage(text);
+}
+
+async function sendUserMessage(text) {
+    if (wizardState.step === 'RUNNING') return;
+
+    addUserMessage(text);
+    chatHistory.push({ role: 'user', content: text });
+    document.getElementById('sendBtn').disabled = true;
+
+    // Show welcome → config preview
+    if (document.getElementById('welcomeState').style.display !== 'none') {
+        document.getElementById('welcomeState').style.display = 'none';
+        document.getElementById('configPreview').style.display = 'block';
+    }
+
+    showTyping();
+
+    try {
+        const res = await fetch('/api/perf/chat', {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body   : JSON.stringify({
+                message    : text,
+                history    : chatHistory.slice(-12),
+                wizardState: wizardState,
+            }),
+        });
+        const data = await res.json();
+        hideTyping();
+
+        const prevStepBeforeUpdate = wizardState.step;
+
+        // Apply state updates
+        if (data.stateUpdate) {
+            Object.assign(wizardState, data.stateUpdate);
+        }
+        if (data.config) {
+            Object.assign(wizardState.config, data.config);
+        }
+
+        const readyQuick = [];
+        if (wizardState.step === 'READY' && data.action !== 'generate_script') {
+            readyQuick.push({ label: '✅ Gerar script k6', value: 'sim, pode gerar o script k6 agora' });
+            readyQuick.push({ label: '✏️ Ajustar antes', value: 'quero alterar a configuração antes de gerar' });
+        }
+
+        // Show AI response
+        addBotMessage(data.message || '...', readyQuick.length ? readyQuick : undefined);
+        chatHistory.push({ role: 'assistant', content: data.message || '' });
+
+        updateStepBar();
+        updateConfigPanel();
+
+        // Sugestão inteligente de carga — dispara só na PRIMEIRA vez que entra no passo LOAD
+        const newStep    = data.stateUpdate?.step ?? wizardState.step;
+        const enteringLoad = (newStep === 'LOAD' || newStep === 'LOAD_CONFIG')
+                           && (prevStepBeforeUpdate !== 'LOAD' && prevStepBeforeUpdate !== 'LOAD_CONFIG');
+        if (enteringLoad && wizardState.config?.url && !_loadSuggestionShown) {
+            _loadSuggestionShown = true;
+            fetchLoadSuggestion();
+        }
+
+        // Handle action
+        if (data.action === 'generate_script') {
+            await generateScript();
+        }
+    } catch(err) {
+        hideTyping();
+        addBotMessage(`Ops, tive um problema de comunicação. Pode tentar novamente? (${err.message})`);
+    }
+
+    document.getElementById('sendBtn').disabled = false;
+}
+
+// ── Step bar ────────────────────────────────────────────────
+const STEP_ORDER = ['INIT','TEST_TYPE','CONFIG','LOAD','READY','GENERATED','RUNNING','DONE'];
+const STEP_MAP   = {
+    INIT:'INIT', TEST_TYPE:'TEST_TYPE',
+    CONFIG_ENDPOINT:'CONFIG', CONFIG_FLOW:'CONFIG',
+    LOAD_CONFIG:'LOAD', READY:'READY',
+    GENERATED:'READY', RUNNING:'RUNNING', DONE:'RUNNING',
+};
+
+function updateStepBar() {
+    const currentDisplay = STEP_MAP[wizardState.step] || wizardState.step;
+    const order          = ['INIT','TEST_TYPE','CONFIG','LOAD','READY','RUNNING'];
+    const curIdx         = order.indexOf(currentDisplay);
+
+    order.forEach((s, i) => {
+        const el = document.getElementById(`step-${s}`);
+        if (!el) return;
+        el.classList.remove('active','done');
+        if (i < curIdx)  el.classList.add('done');
+        if (i === curIdx) el.classList.add('active');
+        // Show checkmark for done
+        const dot = el.querySelector('.step-dot');
+        if (i < curIdx) dot.textContent = '✓';
+        else            dot.textContent = i + 1;
+    });
+}
+
+// ── Config panel updater ────────────────────────────────────
+function setConfigVal(id, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (value) {
+        el.textContent = value;
+        el.classList.remove('empty');
+        el.classList.add('filled');
+    }
+}
+
+const TEST_TYPE_COLORS = {
+    load  : { bg:'rgba(144,202,249,.15)',  color:'#90caf9',  emoji:'📦' },
+    stress: { bg:'rgba(244,67,54,.15)',    color:'#f44336',  emoji:'🔥' },
+    spike : { bg:'rgba(255,193,7,.15)',    color:'#ffc107',  emoji:'⚡' },
+    soak  : { bg:'rgba(76,175,80,.15)',    color:'#4caf50',  emoji:'🏃' },
+};
+
+function updateConfigPanel() {
+    const c = wizardState.config;
+    if (wizardState.targetType) {
+        setConfigVal('cv-targetType', wizardState.targetType === 'endpoint' ? '📡 Endpoint / API' : '🗺️ Fluxo de usuário');
+    }
+    if (c.url)      setConfigVal('cv-url', c.url);
+    if (c.method)   setConfigVal('cv-method', c.method.toUpperCase());
+    if (wizardState.testType) {
+        const info = TEST_TYPE_COLORS[wizardState.testType] || {};
+        const el   = document.getElementById('cv-testType');
+        if (el) {
+            el.textContent = `${info.emoji || ''} ${wizardState.testTypeLabel || wizardState.testType}`;
+            el.classList.remove('empty');
+            el.style.color = info.color || 'var(--pink)';
+        }
+    }
+    if (c.vus)      setConfigVal('cv-vus', `${c.vus} usuários`);
+    if (c.duration) {
+        setConfigVal('cv-duration', c.duration);
+        // Estimate duration in seconds for progress bar
+        const m = c.duration.match(/(\d+)(m|s|h)/i);
+        if (m) {
+            const val  = parseInt(m[1]);
+            const unit = m[2].toLowerCase();
+            _estDuration = unit === 'm' ? val * 60 : unit === 'h' ? val * 3600 : val;
+        }
+    }
+    if (c.rampUp) {
+        const label = c.rampUp === '0s' || c.rampUp === '0'
+            ? 'Sem aquecimento'
+            : `${c.rampUp} (entrada gradual)`;
+        setConfigVal('cv-rampup', label);
+    }
+}
+
+// ── Generate script ─────────────────────────────────────────
+async function generateScript() {
+    document.getElementById('overlayText').textContent = 'Gerando script com IA…';
+    document.getElementById('overlaySub').textContent  = 'Criando o script k6 personalizado para o seu teste';
+    document.getElementById('overlay').classList.add('show');
+
+    try {
+        const res = await fetch('/api/perf/generate-script', {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body   : JSON.stringify({ config: {
+                testType     : wizardState.testType,
+                testTypeLabel: wizardState.testTypeLabel,
+                targetType   : wizardState.targetType,
+                url          : wizardState.config.url,
+                method       : wizardState.config.method,
+                vus          : wizardState.config.vus,
+                duration     : wizardState.config.duration,
+                rampUp       : wizardState.config.rampUp,
+                steps        : wizardState.config.steps,
+            }}),
+        });
+        const data = await res.json();
+        document.getElementById('overlay').classList.remove('show');
+
+        if (data.error) throw new Error(data.error);
+
+        _testId    = data.testId;
+        _runToken  = data.runToken || null;
+        _script    = data.script;
+        wizardState.testId = _testId;
+        wizardState.script = _script;
+        wizardState.step   = 'GENERATED';
+
+        // Aviso de alto VU para o usuário
+        if (data.highVU) {
+            addBotMessage(
+                `⚠️ Você configurou um teste de alto volume (≥1.000 VUs).\n\n` +
+                `Para ele rodar sem travar:\n` +
+                `• Servidor precisa de ≥2GB de RAM livre\n` +
+                `• Execute antes: \`ulimit -n 65535\` (aumenta limite de conexões)\n` +
+                `• O sistema usará **modo de amostragem** nas métricas — os gráficos e p95/p99 continuam precisos com até 20.000 amostras aleatórias.\n\n` +
+                `Tudo pronto para iniciar quando quiser. ✅`
+            );
+        }
+
+        // Show script in panel
+        document.getElementById('scriptSection').style.display = 'block';
+        document.getElementById('scriptPreview').textContent   = _script;
+
+        // Update footer
+        setFooter('run');
+        updateStepBar();
+
+        let genOk = `✨ Script gerado com sucesso!\n\nEle está pronto no painel ao lado. Posso executar o teste agora?`;
+        if (wizardState.targetType === 'fluxo' || /k6\/browser/.test(_script || '')) {
+            genOk = `✨ Script gerado com **fluxo no navegador** (k6/browser).\n\n` +
+                `Cada VU abre um Chromium — muitos usuários simultâneos exigem bastante RAM e CPU no servidor que roda o k6.\n\n` +
+                `O script está no painel ao lado. Posso executar o teste agora?`;
+        }
+        addBotMessage(genOk, [
+            { label: '▶ Sim, executar!', value: 'sim, pode executar o teste agora' },
+            { label: '✏️ Ajustar antes', value: 'quero ajustar algo antes' },
+        ]);
+
+        setPanelHeader('📝', 'Script k6 Gerado', 'badge-idle', 'Pronto');
+    } catch(err) {
+        document.getElementById('overlay').classList.remove('show');
+        addBotMessage(`Não consegui gerar o script: ${err.message}. Vamos tentar de novo?`);
+    }
+}
+
+// ── Execução efetiva (após validação aprovada ou ignorada) ──
+function executeRun() {
+    if (!_testId) { addBotMessage('Preciso gerar o script primeiro. Continue a conversa.'); return; }
+    if (_sse)     { addBotMessage('Já existe um teste em execução!'); return; }
+
+    // Show dashboard
+    showView('dashboard');
+    setFooter('running');
+    setPanelHeader('⚡', 'Execução ao Vivo', 'badge-running', 'Rodando');
+    wizardState.step = 'RUNNING';
+    updateStepBar();
+
+    // Reset charts and log
+    resetDashboard();
+
+    _startTime = Date.now();
+    _progressInterval = setInterval(updateProgressBar, 1000);
+
+    addBotMessage('▶ Iniciando o teste! Acompanhe ao vivo no painel. 📊');
+
+    const sseUrl = `/api/perf/run?testId=${_testId}${_runToken ? `&token=${_runToken}` : ''}`;
+    _sse = new EventSource(sseUrl);
+
+    _sse.onmessage = (e) => {
+        let msg;
+        try {
+            msg = JSON.parse(e.data);
+        } catch (parseErr) {
+            console.warn('[Performance Lab] SSE: JSON inválido', e.data?.slice?.(0, 120), parseErr);
+            return;
+        }
+
+        if (msg.type === 'connected') {
+            return;
+        }
+
+        if (msg.type === 'start') {
+            addLog('▶ Teste iniciado!', false);
+        } else if (msg.type === 'log') {
+            addLog(msg.text, msg.warn);
+        } else if (msg.type === 'metrics') {
+            updateDashboard(msg.data);
+        } else if (msg.type === 'done') {
+            finishRun(msg.code, msg.metrics);
+        } else if (msg.type === 'cancelled') {
+            _sse.close(); _sse = null;
+            clearInterval(_progressInterval);
+            setFooter('results');
+            setPanelHeader('⛔', 'Teste Cancelado', 'badge-done-err', 'Cancelado');
+            addBotMessage('⛔ Teste cancelado. O que deseja fazer agora?', [
+                { label: '🔄 Tentar novamente', value: 'quero executar o teste novamente' },
+                { label: '✨ Novo teste', value: 'quero fazer um novo teste' },
+            ]);
+        } else if (msg.type === 'ai_comment') {
+            // Narrador IA ao vivo — aparece no chat como mensagem do robô
+            const prefix = msg.anomaly ? '⚠️ ' : '🤖 ';
+            addBotMessage(prefix + msg.text);
+        } else if (msg.type === 'already_running') {
+            addLog('ℹ Assinando execução já em andamento…', false);
+        } else if (msg.type === 'error') {
+            // Erro enviado via SSE pelo servidor (ex: auth, script não encontrado)
+            if (_sse) { _sse.close(); _sse = null; }
+            clearInterval(_progressInterval);
+            setFooter('run');
+            setPanelHeader('⚠️', 'Erro na execução', 'badge-done-err', 'Erro');
+            addBotMessage(`⚠️ ${msg.message || 'Erro ao iniciar o teste.'}`);
+        }
+    };
+
+    _sse.onerror = (e) => {
+        // Só trata se ainda estava rodando (evita duplo tratamento após fechar)
+        if (!_sse) return;
+        _sse.close(); _sse = null;
+        clearInterval(_progressInterval);
+        setFooter('run');
+        setPanelHeader('⚠️', 'Conexão interrompida', 'badge-done-err', 'Erro');
+        addBotMessage(
+            '⚠️ A conexão com o servidor foi interrompida antes do teste terminar.\n\nVerifique se o servidor ainda está rodando e tente novamente.',
+            [{ label: '▶ Tentar de novo', value: 'sim, pode executar o teste novamente' }]
+        );
+    };
+}
+
+// ── startRun: valida script com IA, depois chama executeRun ─
+async function startRun() {
+    if (!_testId) { addBotMessage('Preciso gerar o script primeiro. Continue a conversa.'); return; }
+    if (_sse)     { addBotMessage('Já existe um teste em execução!'); return; }
+
+    if (_script) {
+        addBotMessage('🔍 Revisando o script antes de executar…');
+        try {
+            const vRes = await fetch('/api/perf/validate-script', {
+                method : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body   : JSON.stringify({ script: _script, config: wizardState.config }),
+            });
+            if (!vRes.ok) throw new Error('validate HTTP ' + vRes.status);
+            const v = await vRes.json();
+
+            if (v.blockers && v.blockers.length > 0) {
+                addBotMessage(
+                    `⚠️ Encontrei um possível problema:\n\n• ${v.blockers.join('\n• ')}\n\nVocê pode corrigir ou executar mesmo assim.`,
+                    [
+                        { label: '▶ Executar mesmo assim', value: '__force_run__' },
+                        { label: '✏️ Corrigir primeiro',   value: 'quero ajustar algo antes' },
+                    ]
+                );
+                return;
+            }
+            if (v.warnings && v.warnings.length > 0) {
+                addBotMessage(`⚠️ Tudo ok para executar, mas encontrei alguns avisos:\n\n• ${v.warnings.join('\n• ')}\n\n${v.tip ? `💡 ${v.tip}` : ''}\n\nExecutando mesmo assim…`);
+            } else {
+                addBotMessage(`✅ Script revisado — tudo certo! Iniciando o teste…`);
+            }
+        } catch(e) {
+            // Validação falhou silenciosamente — executa de qualquer forma
+        }
+    }
+
+    executeRun();
+}
+
+function cancelRun() {
+    fetch('/api/perf/cancel', { method: 'POST' }).catch(() => {});
+    if (_sse) { _sse.close(); _sse = null; }
+    clearInterval(_progressInterval);
+}
+
+function finishRun(code, metrics) {
+    if (_sse) { _sse.close(); _sse = null; }
+    clearInterval(_progressInterval);
+
+    document.getElementById('progressFill').style.width = '100%';
+    _finalMetrics = metrics;
+
+    if (metrics) updateDashboard(metrics);
+
+    setFooter('results');
+    setPanelHeader('📊', 'Resultado Final', code === 0 ? 'badge-done-ok' : 'badge-done-err', code === 0 ? 'Concluído' : 'Com erros');
+    wizardState.step = 'DONE';
+    updateStepBar();
+
+    if (metrics) analyzeResults(metrics);
+    else {
+        showView('results');
+        addBotMessage('Teste finalizado! Não consegui coletar métricas detalhadas.');
+    }
+}
+
+// ── Dashboard updater ───────────────────────────────────────
+function resetDashboard() {
+    document.getElementById('mc-vus').textContent       = '0';
+    document.getElementById('mc-speed').textContent     = '—';
+    document.getElementById('mc-speed-ms').textContent  = '—';
+    document.getElementById('mc-rps').textContent       = '0';
+    document.getElementById('mc-error').textContent     = '0%';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('progressTime').textContent = '0s';
+    document.getElementById('logBox').innerHTML         = '';
+
+    _latencyChart.data.labels = [];
+    _latencyChart.data.datasets[0].data = [];
+    _latencyChart.update('none');
+
+    _rpsChart.data.labels = [];
+    _rpsChart.data.datasets[0].data = [];
+    _rpsChart.update('none');
+}
+
+function updateDashboard(m) {
+    if (!m) return;
+
+    // VUs
+    document.getElementById('mc-vus').textContent = m.currentVUs || 0;
+
+    // Speed
+    const avg = m.latency?.avg || 0;
+    const speedEl  = document.getElementById('mc-speed');
+    const speedMs  = document.getElementById('mc-speed-ms');
+    speedMs.textContent = `${Math.round(avg)}ms avg`;
+    speedEl.className   = 'metric-card-value';
+    if (avg < 200)       { speedEl.textContent = 'Rápido'; speedEl.classList.add('speed-fast'); }
+    else if (avg < 500)  { speedEl.textContent = 'Médio';  speedEl.classList.add('speed-medium'); }
+    else                 { speedEl.textContent = 'Lento';  speedEl.classList.add('speed-slow'); }
+
+    // RPS
+    document.getElementById('mc-rps').textContent = m.currentRPS || 0;
+
+    // Error
+    const errRate = m.errorRate || 0;
+    const errEl   = document.getElementById('mc-error');
+    errEl.textContent = `${errRate.toFixed(1)}%`;
+    errEl.className   = 'metric-card-value';
+    if (errRate < 1)      errEl.classList.add('error-low');
+    else if (errRate < 5) errEl.classList.add('error-medium');
+    else                  errEl.classList.add('error-high');
+
+    // Charts
+    if (m.timeline && m.timeline.length > 0) {
+        const labels  = m.timeline.map((_, i) => `${i}s`);
+        const latency = m.timeline.map(t => t.latency);
+        const rps     = m.timeline.map(t => t.rps);
+
+        _latencyChart.data.labels             = labels;
+        _latencyChart.data.datasets[0].data   = latency;
+        _latencyChart.update('none');
+
+        _rpsChart.data.labels           = labels;
+        _rpsChart.data.datasets[0].data = rps;
+        _rpsChart.update('none');
+    }
+}
+
+function updateProgressBar() {
+    if (!_startTime) return;
+    const elapsed = Math.floor((Date.now() - _startTime) / 1000);
+    const pct     = Math.min(99, (elapsed / _estDuration) * 100);
+    document.getElementById('progressFill').style.width  = `${pct}%`;
+    document.getElementById('progressTime').textContent  = `${elapsed}s`;
+    document.getElementById('runningLabel').textContent  = `Executando… ${elapsed}s`;
+}
+
+// ── Log ─────────────────────────────────────────────────────
+function addLog(text, warn) {
+    const box  = document.getElementById('logBox');
+    const line = document.createElement('div');
+    line.className = 'log-line' + (warn ? ' warn' : '');
+    // Colorir por conteúdo
+    if (/✓|passing|passed/i.test(text)) line.className = 'log-line pass';
+    if (/error|fail|✗/i.test(text))     line.className = 'log-line error';
+    line.textContent = text;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+    // Keep log size
+    while (box.children.length > 200) box.removeChild(box.firstChild);
+}
+
+// ── AI Analysis ─────────────────────────────────────────────
+async function analyzeResults(metrics) {
+    showView('results');
+    document.getElementById('overlayText').textContent = 'Analisando resultados com IA…';
+    document.getElementById('overlaySub').textContent  = 'Identificando gargalos e recomendações';
+    document.getElementById('overlay').classList.add('show');
+
+    try {
+        // Envia runToken para auth: sessão pode ter expirado em testes longos
+        const res = await fetch('/api/perf/analyze', {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body   : JSON.stringify({
+                metrics,
+                config   : wizardState.config,
+                runToken : _runToken  || null,
+                testId   : _testId    || null,
+            }),
+        });
+
+        // Garante que a resposta é JSON antes de parsear
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+            const text = await res.text();
+            throw new Error(res.status === 401
+                ? 'Sessão expirada — recarregue a página e faça login novamente.'
+                : `Servidor respondeu com status ${res.status}`
+            );
+        }
+
+        const analysis = await res.json();
+        document.getElementById('overlay').classList.remove('show');
+
+        renderResults(metrics, analysis);
+
+        const emoji = analysis.status === 'saudavel' ? '✅' : analysis.status === 'atencao' ? '⚠️' : '❌';
+        addBotMessage(
+            `${emoji} Análise concluída!\n\n${analysis.summary || ''}\n\nVeja os detalhes no painel ao lado.`,
+            [
+                { label: '💾 Salvar teste', value: 'quero salvar esse teste' },
+                { label: '✨ Novo teste',   value: 'quero fazer um novo teste' },
+            ]
+        );
+
+        // Handle save request via chat
+        const originalSendUserMessage = window.sendUserMessage;
+    } catch(err) {
+        document.getElementById('overlay').classList.remove('show');
+        addBotMessage(`Não consegui gerar a análise automática, mas os resultados estão no painel. (${err.message})`);
+        renderResults(metrics, null);
+    }
+}
+
+function renderResults(metrics, analysis) {
+    // Metrics
+    document.getElementById('res-total').textContent = metrics?.totalReqs   || '—';
+    document.getElementById('res-error').textContent = metrics?.failedReqs  || '0';
+    document.getElementById('res-p95').textContent   = `${Math.round(metrics?.latency?.p95  || 0)}ms`;
+    document.getElementById('res-p99').textContent   = `${Math.round(metrics?.latency?.p99  || 0)}ms`;
+    document.getElementById('res-avg').textContent   = `${Math.round(metrics?.latency?.avg  || 0)}ms`;
+    document.getElementById('res-max').textContent   = `${Math.round(metrics?.latency?.max  || 0)}ms`;
+
+    if (!analysis) {
+        // Sem análise IA: preenche score com resumo das métricas brutas
+        const errRate = parseFloat(metrics?.errorRate || 0);
+        const p95     = Math.round(metrics?.latency?.p95 || 0);
+        const status  = errRate > 10 || p95 > 3000 ? 'critico' : errRate > 2 || p95 > 1000 ? 'atencao' : 'saudavel';
+        const score   = status === 'saudavel' ? 80 : status === 'atencao' ? 55 : 30;
+        document.getElementById('scoreCircle').className = `score-circle ${status}`;
+        document.getElementById('scoreNumber').textContent = score;
+        document.getElementById('scoreStatus').className  = `score-status ${status}`;
+        document.getElementById('scoreStatus').textContent = status === 'saudavel' ? '✅ Saudável' : status === 'atencao' ? '⚠️ Atenção' : '❌ Crítico';
+        document.getElementById('scoreSummary').textContent = 'Análise automática indisponível — métricas brutas exibidas.';
+        document.getElementById('res-simple').textContent   = `Taxa de erro: ${errRate.toFixed(2)}%  |  p95: ${p95}ms  |  Total: ${metrics?.totalReqs || 0} requisições`;
+        return;
+    }
+
+    // Score
+    const score  = analysis.score || 50;
+    const status = analysis.status || 'atencao';
+    const circle = document.getElementById('scoreCircle');
+    const scoreNumEl   = document.getElementById('scoreNumber');
+    const scoreStatEl  = document.getElementById('scoreStatus');
+    const scoreSumEl   = document.getElementById('scoreSummary');
+
+    circle.className       = `score-circle ${status}`;
+    scoreNumEl.textContent = score;
+    scoreStatEl.className  = `score-status ${status}`;
+    scoreStatEl.textContent = status === 'saudavel' ? '✅ Saudável' : status === 'atencao' ? '⚠️ Atenção' : '❌ Crítico';
+    scoreSumEl.textContent  = analysis.summary || '';
+
+    // Simple analysis
+    document.getElementById('res-simple').innerHTML = (analysis.simpleAnalysis || '').replace(/\n/g, '<br>');
+
+    // Issues
+    if (analysis.issues?.length > 0) {
+        const ul = document.getElementById('res-issues');
+        ul.innerHTML = analysis.issues.map(i => `<li>${i}</li>`).join('');
+        document.getElementById('res-issues-section').style.display = 'block';
+    }
+
+    // Recommendations
+    if (analysis.recommendations?.length > 0) {
+        const ul = document.getElementById('res-recs');
+        ul.innerHTML = analysis.recommendations.map(r => `<li>${r}</li>`).join('');
+        document.getElementById('res-rec-section').style.display = 'block';
+    }
+
+    // Highlights
+    if (analysis.highlights?.length > 0) {
+        const ul = document.getElementById('res-highlights');
+        ul.innerHTML = analysis.highlights.map(h => `<li>${h}</li>`).join('');
+        document.getElementById('res-high-section').style.display = 'block';
+    }
+
+    // Technical — abre a seção automaticamente quando há conteúdo
+    if (analysis.technicalAnalysis) {
+        document.getElementById('res-technical').innerHTML = analysis.technicalAnalysis.replace(/\n/g, '<br>');
+        const techSection = document.getElementById('res-technical').closest('.result-section');
+        if (techSection) {
+            const body   = techSection.querySelector('.result-section-body');
+            const header = techSection.querySelector('.result-section-header');
+            if (body)   body.style.display = 'block';
+            if (header) { header.classList.add('open'); const arr = header.querySelector('span:last-child'); if (arr) arr.textContent = '▲'; }
+        }
+    }
+
+    // Auto-expande "Em linguagem simples" se estava fechada
+    if (analysis.simpleAnalysis) {
+        const simpleSection = document.getElementById('res-simple').closest('.result-section');
+        if (simpleSection) {
+            const body = simpleSection.querySelector('.result-section-body');
+            if (body && body.style.display === 'none') body.style.display = 'block';
+        }
+    }
+}
+
+// ── Charts ──────────────────────────────────────────────────
+function initCharts() {
+    const commonOpts = {
+        responsive: true, maintainAspectRatio: false,
+        animation : { duration: 0 },
+        scales    : {
+            x: { display: false },
+            y: {
+                min: 0,
+                grid : { color: 'rgba(255,255,255,0.04)' },
+                ticks: { color: '#50507a', font: { size: 10 } },
+            },
+        },
+        plugins: { legend: { display: false } },
+        elements: { point: { radius: 0 } },
+    };
+
+    _latencyChart = new Chart(document.getElementById('latencyChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels  : [],
+            datasets: [{
+                data           : [],
+                borderColor    : '#ee3680',
+                backgroundColor: 'rgba(238, 54, 128,0.1)',
+                fill           : true,
+                tension        : 0.4,
+                borderWidth    : 2,
+            }],
+        },
+        options: { ...commonOpts },
+    });
+
+    _rpsChart = new Chart(document.getElementById('rpsChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels  : [],
+            datasets: [{
+                data           : [],
+                borderColor    : '#a78bfa',
+                backgroundColor: 'rgba(167,139,250,0.1)',
+                fill           : true,
+                tension        : 0.4,
+                borderWidth    : 2,
+            }],
+        },
+        options: { ...commonOpts },
+    });
+}
+
+// ── Panel helpers ────────────────────────────────────────────
+function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const v = document.getElementById(`view-${name}`);
+    if (v) v.classList.add('active');
+}
+
+function setPanelHeader(icon, title, badgeClass, badgeText) {
+    document.getElementById('panelIcon').textContent    = icon;
+    document.getElementById('panelTitle').textContent   = title;
+    const badge = document.getElementById('panelBadge');
+    badge.className   = `panel-header-badge ${badgeClass}`;
+    badge.textContent = badgeText;
+}
+
+function setFooter(state) {
+    ['idle','run','running','results'].forEach(s => {
+        const el = document.getElementById(`footer-${s}`);
+        if (el) el.style.display = 'none';
+    });
+    const target = document.getElementById(`footer-${state}`);
+    if (target) {
+        target.style.display = 'flex';
+    }
+}
+
+function toggleSection(header) {
+    const body = header.nextElementSibling;
+    const arrow = header.querySelector('span:last-child');
+    const isOpen = body.style.display !== 'none';
+    body.style.display = isOpen ? 'none' : 'block';
+    arrow.textContent  = isOpen ? '▼' : '▲';
+    header.classList.toggle('open', !isOpen);
+}
+
+// ── Sugestão inteligente de carga ───────────────────────────
+async function fetchLoadSuggestion() {
+    try {
+        const res  = await fetch('/api/perf/suggest-load', {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body   : JSON.stringify({
+                url       : wizardState.config?.url,
+                testType  : wizardState.testType,
+                targetType: wizardState.targetType,
+            }),
+        });
+        const s = await res.json();
+        if (!s.vus) return;
+
+        // Pré-preenche os valores no estado (o usuário ainda pode mudar)
+        wizardState.config.vus      = wizardState.config.vus      || s.vus;
+        wizardState.config.duration = wizardState.config.duration || s.duration;
+        wizardState.config.rampUp   = wizardState.config.rampUp   || s.rampUp;
+        updateConfigPanel();
+
+        // Exibe como dica no chat
+        addBotMessage(
+            `💡 Com base na URL, sugiro:\n` +
+            `👥 **${s.vus} usuários** simultâneos\n` +
+            `⏱ **${s.duration}** de duração\n` +
+            `🔥 **${s.rampUp}** de aquecimento\n\n` +
+            `_${s.justification}_\n\nPode aceitar esses valores ou digitar outros.`,
+            [
+                { label: `✅ Aceitar (${s.vus} VUs / ${s.duration})`, value: `aceito: ${s.vus} usuários, ${s.duration} de duração, ${s.rampUp} de ramp-up` },
+                { label: '✏️ Quero outros valores',                  value: 'quero definir os valores manualmente' },
+            ]
+        );
+    } catch(e) { /* silencioso */ }
+}
+
+// ── New test ────────────────────────────────────────────────
+function newTest() {
+    if (_sse) { _sse.close(); _sse = null; }
+    clearInterval(_progressInterval);
+    fetch('/api/perf/cancel', { method: 'POST' }).catch(() => {});
+
+    wizardState  = { step:'INIT', targetType:null, testType:null, testTypeLabel:null, config:{url:null,method:null,vus:null,duration:null,rampUp:null,steps:null} };
+    chatHistory  = [];
+    _finalMetrics         = null;
+    _testId               = null;
+    _script               = '';
+    _loadSuggestionShown  = false;
+
+    document.getElementById('chatMessages').innerHTML   = '';
+    document.getElementById('welcomeState').style.display = '';
+    document.getElementById('configPreview').style.display = 'none';
+    document.getElementById('scriptSection').style.display = 'none';
+    document.getElementById('logBox').innerHTML         = '';
+
+    // Reset config values
+    ['cv-targetType','cv-url','cv-method','cv-testType','cv-vus','cv-duration'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = '—'; el.className = 'config-value empty'; el.style.color = ''; }
+    });
+
+    // Reset result sections
+    ['res-issues-section','res-rec-section','res-high-section'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+
+    showView('config');
+    setFooter('idle');
+    setPanelHeader('🎯', 'Configuração do Teste', 'badge-idle', 'Aguardando');
+    updateStepBar();
+    sendWelcome();
+}
+
+function editScript() {
+    document.getElementById('scriptSection').style.display = 'block';
+    document.getElementById('scriptPreview').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Saved tests ─────────────────────────────────────────────
+async function loadSavedList(query) {
+    try {
+        const url = query ? `/api/perf/search?q=${encodeURIComponent(query)}` : '/api/perf/list';
+        const res  = await fetch(url);
+        const list = await res.json();
+        renderSavedList(list);
+    } catch(e) {}
+}
+
+function renderSavedList(list) {
+    const container = document.getElementById('savedList');
+    if (!list || list.length === 0) {
+        container.innerHTML = '<div class="saved-empty">Nenhum teste salvo ainda.</div>';
+        return;
+    }
+    container.innerHTML = list.map(t => `
+        <div class="saved-item" onclick="loadSaved('${t.id}')">
+            <div class="saved-item-name">${esc(t.name)}</div>
+            <div class="saved-item-meta">
+                <span class="saved-item-type type-${t.config?.testType || 'load'}">${t.config?.testType || 'load'}</span>
+                <span>${new Date(t.createdAt).toLocaleDateString('pt-BR')}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadSaved(id) {
+    try {
+        const res  = await fetch(`/api/perf/load/${id}`);
+        const data = await res.json();
+        if (data.error) return;
+
+        // Reset
+        newTest();
+
+        setTimeout(() => {
+            wizardState.config = data.config || {};
+            wizardState.testType      = data.config?.testType;
+            wizardState.testTypeLabel = data.config?.testTypeLabel;
+            wizardState.targetType    = data.config?.targetType;
+            wizardState.step          = 'GENERATED';
+            _testId  = null;
+            _script  = data.script || '';
+
+            document.getElementById('welcomeState').style.display = 'none';
+            document.getElementById('configPreview').style.display = 'block';
+            updateConfigPanel();
+
+            if (_script) {
+                document.getElementById('scriptSection').style.display = 'block';
+                document.getElementById('scriptPreview').textContent   = _script;
+
+                // Copy script to new testId
+                fetch('/api/perf/rerun/' + id, { method:'POST' })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d.testId) {
+                            _testId   = d.testId;
+                            _runToken = d.runToken || null;
+                            wizardState.testId = _testId;
+                        }
+                    });
+            }
+
+            updateStepBar();
+            setFooter('run');
+            setPanelHeader('📝', `${data.name}`, 'badge-idle', 'Carregado');
+            addBotMessage(`Teste "${esc(data.name)}" carregado! 🎯\nTipo: ${data.config?.testTypeLabel || data.config?.testType}\nAlvo: ${data.config?.url || 'N/A'}\n\nPosso executar agora?`, [
+                { label: '▶ Executar', value: 'sim, executar' },
+                { label: '✏️ Ajustar', value: 'quero ajustar a configuração' },
+            ]);
+        }, 100);
+    } catch(e) {}
+}
+
+function filterSaved(q) {
+    loadSavedList(q);
+}
+
+// ── Save modal ───────────────────────────────────────────────
+function openSaveModal() {
+    const modal = document.getElementById('saveModal');
+    const inp   = document.getElementById('saveNameInput');
+    const testType = wizardState.testTypeLabel || wizardState.testType || '';
+    const url      = wizardState.config?.url || '';
+    inp.value = `${testType}${url ? ' — ' + url.replace(/https?:\/\/(www\.)?/, '').split('/')[0] : ''}`.trim();
+    modal.classList.add('show');
+    setTimeout(() => inp.select(), 50);
+}
+
+function closeSaveModal() {
+    document.getElementById('saveModal').classList.remove('show');
+}
+
+async function saveTest() {
+    const name = document.getElementById('saveNameInput').value.trim() || 'Teste sem nome';
+    closeSaveModal();
+
+    try {
+        await fetch('/api/perf/save', {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body   : JSON.stringify({
+                name,
+                testId     : _testId,
+                config     : { ...wizardState.config, testType: wizardState.testType, testTypeLabel: wizardState.testTypeLabel, targetType: wizardState.targetType },
+                script     : _script,
+                lastMetrics: _finalMetrics,
+            }),
+        });
+        await loadSavedList();
+        addBotMessage(`💾 Teste "${name}" salvo com sucesso! Ele aparece na lista lateral.`);
+    } catch(err) {
+        addBotMessage(`Não consegui salvar: ${err.message}`);
+    }
+}
+
+// Handle "quero salvar" in chat
+const _origSend = sendUserMessage;
+window.sendUserMessage = async function(text) {
+    if (/salvar|save/i.test(text) && wizardState.step === 'DONE') {
+        openSaveModal();
+        addUserMessage(text);
+        return;
+    }
+    if (wizardState.step === 'READY') {
+        const wantsEdit = /alterar|ajustar|mudar|cancelar|antes de gerar/i.test(text);
+        const wantsGen  = /gerar o script k6 agora/i.test(text)
+            || (/^sim\b/i.test(text.trim()) && /gerar|script/i.test(text) && !wantsEdit)
+            || /^confirmo[!?. ]*$/i.test(text.trim());
+        if (wantsGen && !wantsEdit) {
+            addUserMessage(text);
+            chatHistory.push({ role: 'user', content: text });
+            document.getElementById('sendBtn').disabled = true;
+            try {
+                await generateScript();
+            } finally {
+                document.getElementById('sendBtn').disabled = false;
+            }
+            return;
+        }
+    }
+    if (/novo teste|fazer um novo/i.test(text)) {
+        addUserMessage(text);
+        setTimeout(newTest, 400);
+        return;
+    }
+    if (text === '__force_run__') {
+        addUserMessage('▶ Executar mesmo assim');
+        setTimeout(() => executeRun(), 300);
+        return;
+    }
+    if (/(sim.*executar|executar.*agora|iniciar)/i.test(text) && wizardState.step === 'GENERATED') {
+        addUserMessage(text);
+        setTimeout(startRun, 300);
+        return;
+    }
+    return _origSend(text);
+};
+
+// ── PDF ──────────────────────────────────────────────────────
+function printReport() {
+    showView('results');
+
+    // Abre todas as seções colapsáveis
+    document.querySelectorAll('.result-section-body').forEach(el => {
+        el.style.display = 'block';
+        el.style.maxHeight = 'none';
+        el.style.overflow  = 'visible';
+    });
+    document.querySelectorAll('.result-section-header').forEach(el => {
+        el.classList.add('open');
+        const arr = el.querySelector('span:last-child');
+        if (arr) arr.textContent = '▲';
+    });
+
+    // Seções que podem ter muitos itens ganham allow-break
+    ['res-issues-section','res-rec-section','res-high-section'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('allow-break');
+    });
+
+    // Garante que o view-results não tem overflow limitante
+    const vr = document.getElementById('view-results');
+    if (vr) { vr.style.overflow = 'visible'; vr.style.height = 'auto'; }
+
+    // Aguarda dois ciclos de repaint antes de imprimir
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        setTimeout(() => window.print(), 300);
+    }));
+}
+
+// ── Utils ────────────────────────────────────────────────────
+function esc(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+<script defer src="/js/theme-mode-global.js?v=6"></script>
+
+</body>
+</html>
+

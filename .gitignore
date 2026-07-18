@@ -1,0 +1,6 @@
+node_modules/
+.env
+perf-tests/scripts/
+perf-tests/results/
+perf-tests/tokens.json
+*.log
